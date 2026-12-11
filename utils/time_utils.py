@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from utils.fp16_heads import FP16HeadLinear
 import torch.nn.functional as F
 from utils.rigid_utils import exp_se3
 
@@ -94,12 +95,12 @@ class DeformNetwork(nn.Module):
         self.is_6dof = is_6dof
 
         if is_6dof:
-            self.branch_w = nn.Linear(W, 3)
-            self.branch_v = nn.Linear(W, 3)
+            self.branch_w = FP16HeadLinear(W, 3)
+            self.branch_v = FP16HeadLinear(W, 3)
         else:
-            self.gaussian_warp = nn.Linear(W, 3)
-        self.gaussian_rotation = nn.Linear(W, 4)
-        self.gaussian_scaling = nn.Linear(W, 3)
+            self.gaussian_warp = FP16HeadLinear(W, 3)
+        self.gaussian_rotation = FP16HeadLinear(W, 4)
+        self.gaussian_scaling = FP16HeadLinear(W, 3)
 
     def forward(self, x, t):
         t_emb = self.embed_time_fn(t)
