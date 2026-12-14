@@ -116,6 +116,16 @@ python train_gui.py -s path/to/your/dataset -m output/exp-name --eval --is_blend
 
 ### Render & Evaluation
 
+This branch uses shared activations and fused conversion for CUDA inference
+with gradients disabled (optimizations 1 and 3).
+The last trunk layer shares a single ReLU and FP16 conversion across the
+active projections. Their bias additions and final outputs stay in FP32.
+Each call converts and pads its own weights. Training and checkpoint formats
+are unchanged. The first CUDA call builds the activation kernel using the CUDA
+toolkit, a C++ compiler and Ninja. PyTorch handles unsupported layouts or a
+failed build. Run `python tests/test_optimized_heads.py` on a CUDA machine to
+check the accelerated path before benchmarking.
+
 ```shell
 python render.py -m output/exp-name --mode render
 python metrics.py -m output/exp-name

@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from utils.fp16_heads import FP16HeadLinear
+from utils.fp16_heads import FP16HeadLinear, relu_half
 import torch.nn.functional as F
 from utils.rigid_utils import exp_se3
 
@@ -110,7 +110,11 @@ class DeformNetwork(nn.Module):
         h = torch.cat([x_emb, t_emb], dim=-1)
         for i, l in enumerate(self.linear):
             h = self.linear[i](h)
-            h = F.relu(h)
+            # Convert the final trunk activation once for all output heads.
+            if i == self.D - 1 and h.is_cuda and not torch.is_grad_enabled():
+                h = relu_half(h)
+            else:
+                h = F.relu(h)
             if i in self.skips:
                 h = torch.cat([x_emb, t_emb, h], -1)
 
